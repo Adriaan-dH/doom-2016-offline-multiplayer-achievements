@@ -99,6 +99,8 @@ The read-only probe now samples four additional native kill stats. Their IDs wer
 | Grenade Launcher | `STAT_WEAPON_GRENADE_LAUNCHER_KILLS` | `0x44c` | 10 |
 | Harvester demon | `STAT_MP_DEMON_HARVESTER_KILLS` | `0x1cf` | 10 |
 | Kinetic Mine | `STAT_EQUIPMENT_SLICER_MINE_KILLS` | `0x12c` | 5 |
-| Reaper | `STAT_WEAPON_PISTOL_KILLS` | `0xc8` | 10 |
+| Reaper | `STAT_WEAPON_SALVO_CANNON_KILLS` | `0x3f3` | 10 |
 
-The game uses internal names that differ from the displayed equipment names. The achievement rules select `DUR_PROFILE_MP`. Probe output still labels unproven storage fields `raw08` and `raw14`, with increments at `pending`; these samples are not presented as authoritative lifetime Steam progress. The enum verifier checks these four mappings on both supported executables. Live kill/unlock validation is pending.
+The game uses internal names that differ from the displayed equipment names. The achievement rules select `DUR_PROFILE_MP`. Probe output still labels unproven storage fields `raw08` and `raw14`, with increments at `pending`; these samples are not presented as authoritative lifetime Steam progress. The enum verifier checks these four mappings on both supported executables.
+
+During live OpenGL testing of the independent DLL, the user confirmed that the Grenade Launcher, Kinetic Mine and Reaper achievements unlocked in practice matches. Read-only monitoring captured Grenade Launcher and Kinetic Mine increments. The initial diagnostic mislabeled the EMG pistol stat (`0xc8`) as Reaper; it was corrected to Salvo Cannon (`0x3f3`). The probe retains the pistol under its own label, and earlier Reaper-labeled samples are invalid for Reaper. The Reaper unlock result is the user's report, not a claim that the initial logger captured its increments. The user also reported that the native XP multiplier command took effect at 500. The Harvester unlock test is in progress.

@@ -239,7 +239,7 @@ void inspect(HANDLE process, uintptr_t base, const Profile& profile) {
         // IDs verified against native stat enums and achievement declarations.
         const std::pair<int,const char*> targets[]{
             {0x42a,"threat"},{0x458,"gold"},{0x44c,"grenade_launcher"},
-            {0x1cf,"harvester"},{0x12c,"kinetic_mine"},{0xc8,"reaper"}
+            {0x1cf,"harvester"},{0x12c,"kinetic_mine"},{0x3f3,"reaper"},{0xc8,"emg_pistol"}
         };
         for (const auto& target : targets) {
             const auto stat=target.first;

@@ -64,7 +64,8 @@ def inspect(path: Path) -> dict:
     stats = {}
     for name in ("STAT_EQUIPMENT_THREAT_PULSE_DETECTED", "STAT_MP_PHOENIX_GOLD_RATINGS",
                  "STAT_WEAPON_GRENADE_LAUNCHER_KILLS", "STAT_MP_DEMON_HARVESTER_KILLS",
-                 "STAT_EQUIPMENT_SLICER_MINE_KILLS", "STAT_WEAPON_PISTOL_KILLS"):
+                 "STAT_EQUIPMENT_SLICER_MINE_KILLS", "STAT_WEAPON_SALVO_CANNON_KILLS",
+                 "STAT_WEAPON_PISTOL_KILLS"):
         marker = name.encode() + b"\0"
         strings = []
         offset = 0
@@ -119,6 +120,7 @@ def main() -> None:
             "STAT_WEAPON_GRENADE_LAUNCHER_KILLS": ["0x44c"],
             "STAT_MP_DEMON_HARVESTER_KILLS": ["0x1cf"],
             "STAT_EQUIPMENT_SLICER_MINE_KILLS": ["0x12c"],
+            "STAT_WEAPON_SALVO_CANNON_KILLS": ["0x3f3"],
             "STAT_WEAPON_PISTOL_KILLS": ["0xc8"],
         }
         if report["stat_enum_candidates"] != expected:

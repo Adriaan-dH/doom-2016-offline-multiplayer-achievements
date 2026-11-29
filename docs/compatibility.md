@@ -48,6 +48,10 @@ Unknown builds retain system DirectInput forwarding and log why game hooks were 
 - Console input fixture: key routing tests pass for opening/closing, literal zero, modifiers, autorepeat, key release, Enter, completion and history. These tests do not simulate the game's event producer.
 - Both renderer profiles: ABI anchors and achievement pointers verified against locally installed executables.
 - OpenGL DLL startup: successful through Steam; native registration hooks ran and both achievement modifications were read back correctly.
+- OpenGL native console: user reported setting `metrics_xpMultiplier 500` took effect. This exercises native command submission and literal zeros; the custom status command, history/completion and Escape still need explicit confirmation.
+- Grenade Launcher achievement: user reported unlocking it in a practice match with the independent DLL installed. Read-only monitoring captured increments of its native kill stat.
+- Kinetic Mine achievement: user reported unlocking it against practice bots; read-only monitoring captured increments of `STAT_EQUIPMENT_SLICER_MINE_KILLS`.
+- Reaper achievement: user reported unlocking it against practice bots with the independent DLL installed.
 - Installer: local install/reinstall/uninstall round trip restored the exact previous DLL. Unknown DLLs and modified installed DLLs were rejected; edited configuration and preexisting logs were preserved. The reproducible local test is `tests/installer_roundtrip.ps1`, which requires a locally owned executable and does not modify its installation.
 - Revised console input, individual compatibility-command effects and live Vulkan gameplay: pending manual testing.
 
