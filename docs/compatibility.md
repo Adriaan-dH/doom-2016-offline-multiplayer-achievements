@@ -1,0 +1,54 @@
+# Feature compatibility and validation
+
+The independent implementation reproduces the registration behavior observed in the inspected LegacyMod DLL. It supplies its own console shortcut, installer and achievement fixes, and does not ship the original DLL.
+
+| Feature | Implementation |
+| --- | --- |
+| Hidden cvars | Hook the native cvar constructor before static registration; add flag `0x10`. |
+| Native commands | Hook native manager registration and add flags `0x06`; retain engine callbacks, descriptions and completion. |
+| Five compatibility commands | Register the original names and send the corresponding native game messages. |
+| Renderer profiles | Separate OpenGL/Vulkan RVAs, executable hashes and native signature checks; account for ASLR. |
+| Console on zero | Remap the opening zero scan code to the native console key inside engine event handling; preserve literal zero while open. Escape routes through native close handling. |
+| Practice progression | Default private stats/XP and PvP achievement eligibility to `1`. |
+| Gold | Remove the private/practice exclusion at the native match-end award site. |
+| Threat Pulse | Enable local execution of actual detection messages through the engine's existing true-policy method. |
+| Installation | Own DLL/config, checksum manifest, reversible installer and CI build artifact. |
+
+## Commands
+
+The engine registry supplies the full catalog. Use `listCmds`, `listCvars` and Tab completion. Exposing a command does not remove every mode-specific check inside its native handler or guarantee it has an effect in every menu/game mode.
+
+The five compatibility commands accept optional integer message fields:
+
+```text
+noClip [action=0] [player=-1]
+infiniteHealth [action=0] [player=-1]
+noPlayerDeath [action=0] [player=-1]
+noPlayerKill [action=0] [player=-1]
+noTarget [action=0] [player=-1]
+```
+
+Values pass to native handlers unchanged. Defaults reproduce the inspected mod. These are engine message fields: do not assume every handler interprets `0` as off or `1` as on. Prefer no arguments for the compatibility behavior. Invalid integer text is rejected. The mod does not synthesize a player or session when none exists.
+
+`doomOfflineStatus` additionally prints version, renderer, observed registration counts and both achievement patch states. Counts can change as game systems register commands.
+
+## Supported executable hashes
+
+| Renderer | SHA-256 |
+| --- | --- |
+| OpenGL | `1bddecaa4e86850412f96e3117978bce1ec7bb701ae1b5a33120c21e4421e51e` |
+| Vulkan | `3d8b4393649f80bdae85c19ae2c985c45ec9ac54f74ab04a18816e30ead63c21` |
+
+Unknown builds retain system DirectInput forwarding and log why game hooks were not enabled. The installer rejects unknown executable hashes.
+
+## Validation record
+
+- Both achievement mechanisms: user confirmed real bot gameplay unlocked both achievements on OpenGL using the earlier runtime controller.
+- Independent DLL: compiled with MinGW-w64; native loader test creates a real system DirectInput8 interface through its proxy.
+- Console input fixture: key routing tests pass for opening/closing, literal zero, modifiers, autorepeat, key release, Enter, completion and history. These tests do not simulate the game's event producer.
+- Both renderer profiles: ABI anchors and achievement pointers verified against locally installed executables.
+- OpenGL DLL startup: successful through Steam; native registration hooks ran and both achievement modifications were read back correctly.
+- Installer: local install/reinstall/uninstall round trip restored the exact previous DLL. Unknown DLLs and modified installed DLLs were rejected; edited configuration and preexisting logs were preserved. The reproducible local test is `tests/installer_roundtrip.ps1`, which requires a locally owned executable and does not modify its installation.
+- Revised console input, individual compatibility-command effects and live Vulkan gameplay: pending manual testing.
+
+Compilation and static profile checks do not establish complete gameplay parity. No proprietary binaries, resources, saves or personal logs are distributed.

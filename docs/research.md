@@ -80,4 +80,12 @@ The read-only probe follows the global game pointer, then `+0x49fe30` to the met
 
 ## Scope
 
-The implementation makes real practice-match gameplay eligible for the existing achievements. The current delivery is a tested runtime patch/controller. Automatic DLL loading and packaging are future work. Direct Steam achievement setters are outside this project's scope.
+The implementation makes real practice-match gameplay eligible for the existing achievements. The current delivery is a tested runtime patch/controller. The second phase now implements independent DLL loading and packaging; see [compatibility](compatibility.md) for the integration test record. Direct Steam achievement setters are outside this project's scope.
+
+## Independent DLL phase
+
+The DLL restores native registration before static initialization, through a one-shot QueryPerformanceCounter import hook and licensed MinHook trampolines. It forwards DirectInput to the absolute system DLL, without chaining LegacyMod. Command definitions and compatibility messages are independently implemented native ABI wrappers.
+
+An initial window-procedure console prototype displayed text but did not establish working command submission. Its replacement routes opening zero and closing Escape through native console event handling. Input uses DIK scan codes, with tests covering literal zero, modifiers, autorepeat, key releases and unmodified native editing keys. Live input testing remains pending.
+
+Direct executable startup during testing failed at the game's Steam initialization check; startup through Steam succeeded. That direct-launch failure was not evidence of a proxy failure.

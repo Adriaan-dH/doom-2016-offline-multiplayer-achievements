@@ -1,0 +1,30 @@
+name: Windows build
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Configure
+        run: cmake -S . -B build -A x64
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Runtime patch fixture
+        run: .\build\Release\doom-offline-probe.exe self-test
+      - name: Console input routing
+        run: .\build\Release\console-input-test.exe
+      - name: DirectInput forwarding
+        shell: pwsh
+        run: .\build\Release\mod-loader-test.exe (Resolve-Path .\build\Release\dinput8.dll).Path
+      - name: Package
+        run: python tools/package.py --build build/Release --output dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: doom-offline-windows
+          path: dist/*.zip
+          retention-days: 30
