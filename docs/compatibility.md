@@ -48,11 +48,14 @@ Unknown builds retain system DirectInput forwarding and log why game hooks were 
 - Console input fixture: key routing tests pass for opening/closing, literal zero, modifiers, autorepeat, key release, Enter, completion and history. These tests do not simulate the game's event producer.
 - Both renderer profiles: ABI anchors and achievement pointers verified against locally installed executables.
 - OpenGL DLL startup: successful through Steam; native registration hooks ran and both achievement modifications were read back correctly.
-- OpenGL native console: user reported setting `metrics_xpMultiplier 500` took effect. This exercises native command submission and literal zeros; the custom status command, history/completion and Escape still need explicit confirmation.
+- OpenGL native console: user reported setting `metrics_xpMultiplier 500` took effect. The user then ran `doomOfflineStatus`; both the reported screen output and the mod log confirmed `OpenGL`, `292 commands`, `6562 cvars`, `Gold=on` and `Pulse=on`. The user confirmed Escape closes the console. This validates opening, native command submission, literal zeros, closing, and the additional status callback. History/completion still need explicit live confirmation.
 - Grenade Launcher achievement: user reported unlocking it in a practice match with the independent DLL installed. Read-only monitoring captured increments of its native kill stat.
 - Kinetic Mine achievement: user reported unlocking it against practice bots; read-only monitoring captured increments of `STAT_EQUIPMENT_SLICER_MINE_KILLS`.
 - Reaper achievement: user reported unlocking it against practice bots with the independent DLL installed.
+- Harvester achievement: user reported unlocking it in Team Deathmatch against practice bots after collecting a Demon Rune and transforming. Read-only monitoring recorded its native kill stat reaching 10.
+- These four additional achievement tests used the independently built DLL by itself; the external probe only inspected/logged state. No separate runtime enable command or direct Steam achievement setter was used during the tests.
+- Threat Pulse: read-only monitoring also recorded actual detections with the independent DLL's local-dispatch fix active, during this Team Deathmatch session. The achievement had already been earned in the earlier controller test.
 - Installer: local install/reinstall/uninstall round trip restored the exact previous DLL. Unknown DLLs and modified installed DLLs were rejected; edited configuration and preexisting logs were preserved. The reproducible local test is `tests/installer_roundtrip.ps1`, which requires a locally owned executable and does not modify its installation.
-- Revised console input, individual compatibility-command effects and live Vulkan gameplay: pending manual testing.
+- Individual compatibility-command effects, remaining console editing checks and live Vulkan gameplay: pending manual testing.
 
 Compilation and static profile checks do not establish complete gameplay parity. No proprietary binaries, resources, saves or personal logs are distributed.

@@ -14,7 +14,7 @@ It builds its own `dinput8.dll`; it does not require, load or redistribute Legac
 - Check executable hashes and native signatures before activating game hooks.
 - Install, update, inspect and uninstall using a checksum-verified package with backup of the previous DLL.
 
-**Development status:** the independent DLL starts successfully on OpenGL and its achievement patches were read back correctly. The revised console input hook and individual compatibility commands still need live testing. Both underlying achievement fixes previously unlocked their achievements through real bot gameplay. See [compatibility and validation](docs/compatibility.md).
+**Development status:** OpenGL gameplay with the independent DLL confirmed the Grenade Launcher, Kinetic Mine, Reaper and Harvester achievement unlocks, along with the native XP multiplier command. Both automatic achievement patches were read back correctly; their underlying fixes previously unlocked their achievements through real bot gameplay. Further console editing checks, individual compatibility commands and live Vulkan validation remain incomplete. See [compatibility and validation](docs/compatibility.md).
 
 ## Download and install
 
@@ -30,7 +30,7 @@ Substitute your installation directory if different. Omitting `-GamePath` search
 
 The installer recognizes the inspected LegacyMod DLL and backs it up to `.doom-offline-backup/original-dinput8.dll`. It refuses unknown existing DLLs unless you pass `-ReplaceExisting`. Updating retains the first backup and your configuration. DLL chaining is not implemented.
 
-Launch **through Steam**. Press **0**, enter `doomOfflineStatus`, and check the renderer and patch status. Initialization diagnostics go to `doom-offline.log` beside the installed DLL. This console test is still pending for the revised input implementation.
+Launch **through Steam**. Press **0**, enter `doomOfflineStatus`, and check the renderer and patch status. Close the console with **Escape**. Opening, command submission, status output, literal zeros and Escape were confirmed in live OpenGL testing. Initialization diagnostics go to `doom-offline.log` beside the installed DLL.
 
 ```powershell
 .\Install-Mod.ps1 -Action Status -GamePath "C:\Program Files (x86)\Steam\steamapps\common\DOOM"
@@ -43,7 +43,11 @@ Uninstall verifies installed and backup hashes before restoring the previous DLL
 
 Defaults enable `metrics_allowStatsAndXPInPrivateMatch 1` and `playerMetrics_allowAchievementsDuringPvp 1`. Existing game configuration can override defaults; query those names in the console and set them to `1` if needed.
 
+The restored native console also accepts `metrics_xpMultiplier 500` for a 500x XP scalar, confirmed during OpenGL practice testing. Enter `metrics_xpMultiplier` without a value to query it, or `metrics_xpMultiplier 1` to restore the ordinary scalar. The mod does not enable an XP multiplier by default, and scaling XP does not replace the achievements' required kills.
+
 Earn an actual **Gold match rating** against bots and finish the match for **A Memorable Performance**. For **Threat Assessment**, equip **Threat Pulse** (not Threat Sensor) and detect at least 20 enemy bots in total with fresh scans. Repeated scans can contribute. Native requirements remain unchanged.
+
+For Harvester kills, use **Team Deathmatch with bots**, select Harvester as your demon, then collect a **Demon Rune** during the match. The pickup transforms you into the selected demon; get kills with its attacks. Regular Deathmatch does not spawn Demon Runes. Harvester kills can accumulate over multiple transformations.
 
 Use progression features in local practice; online transport behavior has not been validated. Vulkan has a separate verified address profile, but live Vulkan gameplay remains untested.
 
