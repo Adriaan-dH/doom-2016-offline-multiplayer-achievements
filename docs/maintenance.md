@@ -24,14 +24,14 @@ python3 tools/package.py
 python3 tools/verify_mod_profiles.py '/mnt/c/Program Files (x86)/Steam/steamapps/common/DOOM'
 ```
 
-The local installer test in `tests/installer_roundtrip.ps1` needs a locally owned executable and a package. It works in a separate fixture directory and leaves the actual installation alone. The [validation record](compatibility.md) distinguishes automated checks from live gameplay tests.
+The [validation record](compatibility.md) distinguishes automated checks from live gameplay tests. The current release uses manual installation. The older installer and its round-trip test remain in source for maintaining earlier managed installations, and require an older package with its installer manifest.
 
 ## Prepare a release
 
 1. Choose a version and update it consistently in `CMakeLists.txt`, the DLL's version and startup message, the loader test's expected version, `tools/package.py` and `packaging/README.txt`.
 2. Build and run the checks above. Review the supported executable hashes and the validation record.
-3. Run the packaging script. It writes an installable ZIP to `outputs/` containing our DLL, configuration, installer, checksum manifest, short `README.txt` and licenses. Technical notes stay in the repository.
-4. Check installation and restoration using a fixture. Keep the installer, manifest and payload files together inside the ZIP.
+3. Run the packaging script. It writes an installable ZIP to `outputs/` containing only `dinput8.dll`, `doom-offline.ini`, `README.txt` and the combined `LICENSE.txt`.
+4. Inspect the ZIP contents and check the packaged DLL with the loader test. Keep the required notices intact in the combined license file.
 5. When publication is approved, push the reviewed changes and tag the chosen commit. Create the GitHub release for that tag and attach the installable ZIP.
 6. Update the repository README download link for the chosen version. Keep its console command and installation instructions consistent with the package README.
 
@@ -45,7 +45,7 @@ The Windows build workflow already produces a downloadable build artifact. It do
 | `src/mod/builds.hpp` | Executable hashes and native address profiles |
 | `src/mod/console_input.hpp` | Console shortcut and key routing |
 | `src/main.cpp` | Separate developer controller and read-only diagnostics |
-| `scripts/Install-Mod.ps1` | Verified installation, backup and restoration |
+| `scripts/Install-Mod.ps1` | Legacy installer retained for earlier managed installations, not included in releases |
 | `tools/` | Packaging and read-only executable verification |
 | `tests/` | Native fixtures and installer checks |
 | `third_party/minhook/` | Vendored hook library with its original license |

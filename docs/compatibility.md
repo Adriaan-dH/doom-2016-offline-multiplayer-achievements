@@ -12,7 +12,7 @@ The independent implementation reproduces the registration behavior observed in 
 | Practice progression | Default private stats/XP and PvP achievement eligibility to `1`. |
 | Gold | Remove the private/practice exclusion at the native match-end award site. |
 | Threat Pulse | Enable local execution of actual detection messages through the engine's existing true-policy method. |
-| Installation | Own DLL/config, checksum manifest, reversible installer and CI build artifact. |
+| Installation | Manual installation with DLL, config, short README and combined license file. |
 
 ## Commands
 
@@ -55,7 +55,7 @@ Unknown builds retain system DirectInput forwarding and log why game hooks were 
 - Harvester achievement: user reported unlocking it in Team Deathmatch against practice bots after collecting a Demon Rune and transforming. Read-only monitoring recorded its native kill stat reaching 10.
 - These four additional achievement tests used the independently built DLL by itself; the external probe only inspected/logged state. No separate runtime enable command or direct Steam achievement setter was used during the tests.
 - Threat Pulse: read-only monitoring also recorded actual detections with the independent DLL's local-dispatch fix active, during this Team Deathmatch session. The achievement had already been earned in the earlier controller test.
-- Installer: local install/reinstall/uninstall round trip restored the exact previous DLL. Unknown DLLs and modified installed DLLs were rejected; edited configuration and preexisting logs were preserved. The reproducible local test is `tests/installer_roundtrip.ps1`, which requires a locally owned executable and does not modify its installation.
+- Earlier installer package: local install/reinstall/uninstall round trip restored the exact previous DLL. Unknown DLLs and modified installed DLLs were rejected; edited configuration and preexisting logs were preserved. The installer and its fixture remain in source for earlier managed installations. They are not part of the current manual-install release ZIP.
 - Individual compatibility-command effects, remaining console editing checks and live Vulkan gameplay: pending manual testing.
 
 Compilation and static profile checks do not establish complete gameplay parity. No proprietary binaries, resources, saves or personal logs are distributed.

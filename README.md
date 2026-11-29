@@ -8,14 +8,6 @@ A free and open source mod for DOOM (2016) that restores console access and lets
 
 Close DOOM and extract the ZIP. Put `dinput8.dll` and `doom-offline.ini` in your DOOM installation folder, beside `DOOMx64.exe` and `DOOMx64vk.exe`. Back up any existing `dinput8.dll` before replacing it. LegacyMod is not required.
 
-For automatic backup and restoration, open PowerShell in the extracted folder and run the installer. Change the path if needed:
-
-```powershell
-.\Install-Mod.ps1 -GamePath "C:\Program Files (x86)\Steam\steamapps\common\DOOM"
-```
-
-Use the installer when updating an installation it previously managed.
-
 ## Use
 
 Press top-row **0** to open the console. Enter this command for a **5000× XP multiplier**, then press **Escape** to close it:
