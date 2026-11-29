@@ -89,3 +89,16 @@ The DLL restores native registration before static initialization, through a one
 An initial window-procedure console prototype displayed text but did not establish working command submission. Its replacement routes opening zero and closing Escape through native console event handling. Input uses DIK scan codes, with tests covering literal zero, modifiers, autorepeat, key releases and unmodified native editing keys. Live input testing remains pending.
 
 Direct executable startup during testing failed at the game's Steam initialization check; startup through Steam succeeded. That direct-launch failure was not evidence of a proxy failure.
+
+## Additional weapon achievement monitoring
+
+The read-only probe now samples four additional native kill stats. Their IDs were checked against the executable's enum table and their achievement rule names/counts against locally owned game declarations:
+
+| Gameplay target | Native stat | ID | Required kills |
+| --- | --- | --- | --- |
+| Grenade Launcher | `STAT_WEAPON_GRENADE_LAUNCHER_KILLS` | `0x44c` | 10 |
+| Harvester demon | `STAT_MP_DEMON_HARVESTER_KILLS` | `0x1cf` | 10 |
+| Kinetic Mine | `STAT_EQUIPMENT_SLICER_MINE_KILLS` | `0x12c` | 5 |
+| Reaper | `STAT_WEAPON_PISTOL_KILLS` | `0xc8` | 10 |
+
+The game uses internal names that differ from the displayed equipment names. The achievement rules select `DUR_PROFILE_MP`. Probe output still labels unproven storage fields `raw08` and `raw14`, with increments at `pending`; these samples are not presented as authoritative lifetime Steam progress. The enum verifier checks these four mappings on both supported executables. Live kill/unlock validation is pending.

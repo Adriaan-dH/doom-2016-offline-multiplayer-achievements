@@ -62,7 +62,9 @@ def inspect(path: Path) -> dict:
             gates.append(start + offset - raw + 6)
             offset += 1
     stats = {}
-    for name in ("STAT_EQUIPMENT_THREAT_PULSE_DETECTED", "STAT_MP_PHOENIX_GOLD_RATINGS"):
+    for name in ("STAT_EQUIPMENT_THREAT_PULSE_DETECTED", "STAT_MP_PHOENIX_GOLD_RATINGS",
+                 "STAT_WEAPON_GRENADE_LAUNCHER_KILLS", "STAT_MP_DEMON_HARVESTER_KILLS",
+                 "STAT_EQUIPMENT_SLICER_MINE_KILLS", "STAT_WEAPON_PISTOL_KILLS"):
         marker = name.encode() + b"\0"
         strings = []
         offset = 0
@@ -114,6 +116,10 @@ def main() -> None:
         expected = {
             "STAT_EQUIPMENT_THREAT_PULSE_DETECTED": ["0x42a"],
             "STAT_MP_PHOENIX_GOLD_RATINGS": ["0x458"],
+            "STAT_WEAPON_GRENADE_LAUNCHER_KILLS": ["0x44c"],
+            "STAT_MP_DEMON_HARVESTER_KILLS": ["0x1cf"],
+            "STAT_EQUIPMENT_SLICER_MINE_KILLS": ["0x12c"],
+            "STAT_WEAPON_PISTOL_KILLS": ["0xc8"],
         }
         if report["stat_enum_candidates"] != expected:
             raise SystemExit("FAIL: Target stat enum mapping differs")

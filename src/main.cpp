@@ -236,9 +236,15 @@ void inspect(HANDLE process, uintptr_t base, const Profile& profile) {
         auto table = read<uintptr_t>(process, metrics + 0x30);
         if (!table) continue;
         std::cout << "slot=" << slot << " achievement_checks=" << unsigned(read<uint8_t>(process, metrics + 0x8d51));
-        for (auto stat : {0x42a, 0x458}) {
+        // IDs verified against native stat enums and achievement declarations.
+        const std::pair<int,const char*> targets[]{
+            {0x42a,"threat"},{0x458,"gold"},{0x44c,"grenade_launcher"},
+            {0x1cf,"harvester"},{0x12c,"kinetic_mine"},{0xc8,"reaper"}
+        };
+        for (const auto& target : targets) {
+            const auto stat=target.first;
             auto entry = table + uintptr_t(stat) * 0x20;
-            std::cout << ' ' << (stat == 0x42a ? "threat" : "gold")
+            std::cout << ' ' << target.second
                       << "{decl=0x" << std::hex << read<uintptr_t>(process, entry) << std::dec
                       << ",raw08=" << read<int32_t>(process, entry + 8)
                       << ",pending=" << read<int32_t>(process, entry + 12)
