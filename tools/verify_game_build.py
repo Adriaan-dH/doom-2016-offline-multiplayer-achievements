@@ -80,14 +80,25 @@ def inspect(path: Path) -> dict:
                         ids.add(value)
                 offset += 1
         stats[name] = [hex(value) for value in sorted(ids)]
-    return {
+    report = {
         "executable": path.name,
         "sha256": hashlib.sha256(data).hexdigest(),
         "image_base": hex(pe.base),
         "gold_gate_candidates_rva": [hex(value) for value in gates],
         "stat_enum_candidates": stats,
-        "status": "Static evidence only; gameplay unlock unverified",
+        "status": "Static validation only; live gameplay results are documented separately",
     }
+    if report["sha256"] == "1bddecaa4e86850412f96e3117978bce1ec7bb701ae1b5a33120c21e4421e51e":
+        expected = {
+            "execute_pointer": (0x222E5E8, struct.pack("<Q", pe.base + 0xB33250)),
+            "local_policy_pointer": (0x222E610, struct.pack("<Q", pe.base + 0x722ED0)),
+            "constant_false": (0x722ED0, bytes.fromhex("32 c0 c3")),
+            "constant_true": (0x7CA090, bytes.fromhex("b0 01 c3")),
+        }
+        report["threat_pulse_layout_checks"] = {
+            name: pe.at_rva(rva, len(blob)) == blob for name, (rva, blob) in expected.items()
+        }
+    return report
 
 
 def main() -> None:
@@ -106,6 +117,8 @@ def main() -> None:
         }
         if report["stat_enum_candidates"] != expected:
             raise SystemExit("FAIL: Target stat enum mapping differs")
+        if not all(report.get("threat_pulse_layout_checks", {}).values()):
+            raise SystemExit("FAIL: Threat Pulse local-dispatch layout differs")
 
 
 if __name__ == "__main__":

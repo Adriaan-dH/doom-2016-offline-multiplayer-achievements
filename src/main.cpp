@@ -13,6 +13,7 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -148,8 +149,7 @@ struct SuspendedThreads {
     }
 };
 
-void write_gate(HANDLE process, uintptr_t gate, bool enable) {
-    auto desired = enable ? enabled : original;
+template<size_t N> void write_bytes(HANDLE process, uintptr_t gate, const std::array<uint8_t, N>& desired) {
     DWORD old_protection = 0;
     if (!VirtualProtectEx(process, reinterpret_cast<void*>(gate), desired.size(), PAGE_EXECUTE_READWRITE, &old_protection))
         fail("Cannot temporarily change code protection");
@@ -163,8 +163,44 @@ void write_gate(HANDLE process, uintptr_t gate, bool enable) {
         SetLastError(write_error);
         fail("Code write failed; restart DOOM before testing");
     }
-    if (!restored || !flushed || read<Gate>(process, gate) != desired)
+    if (!restored || !flushed || read<std::array<uint8_t, N>>(process, gate) != desired)
         throw std::runtime_error("Could not verify the completed patch; restart DOOM before testing");
+}
+
+void write_gate(HANDLE process, uintptr_t gate, bool enable) {
+    write_bytes(process, gate, enable ? enabled : original);
+}
+
+uintptr_t pulse_flag_address(HANDLE process, uintptr_t base, const Profile& profile) {
+    if (std::string(profile.name) != "OpenGL")
+        throw std::runtime_error("Threat Pulse dispatch experiment currently supports the inspected OpenGL build only");
+    constexpr uintptr_t vtable_rva = 0x222e5d8;
+    if (read<uintptr_t>(process, base+vtable_rva+0x10) != base+0xb33250
+        || read<std::array<uint8_t,3>>(process, base+0x722ed0) != std::array<uint8_t,3>{0x32,0xc0,0xc3}
+        || read<std::array<uint8_t,3>>(process, base+0x7ca090) != std::array<uint8_t,3>{0xb0,0x01,0xc3})
+        throw std::runtime_error("Threat Pulse message layout differs; refusing to continue");
+    auto address = base+vtable_rva+0x38;
+    auto current = read<uintptr_t>(process, address);
+    if (current != base+0x722ed0 && current != base+0x7ca090)
+        throw std::runtime_error("Threat Pulse local-dispatch flag is unexpected; refusing to continue");
+    return address;
+}
+
+void set_pulse(HANDLE process, DWORD pid, uintptr_t base, const Profile& profile, bool enable) {
+    auto address = pulse_flag_address(process, base, profile);
+    uintptr_t target = base+(enable ? 0x7ca090 : 0x722ed0);
+    if (read<uintptr_t>(process, address) == target) {
+        std::cout << "Threat Pulse local dispatch is already " << (enable ? "enabled" : "original") << ".\n";
+        return;
+    }
+    SuspendedThreads threads;
+    threads.suspend(pid, address);
+    (void)pulse_flag_address(process, base, profile);
+    std::array<uint8_t, sizeof(target)> bytes{};
+    std::memcpy(bytes.data(), &target, sizeof(target));
+    write_bytes(process, address, bytes);
+    std::cout << "Threat Pulse local dispatch " << (enable ? "enabled" : "restored") << " for this process.\n"
+              << "This changes one message policy pointer; actual detections use the native stat handler.\n";
 }
 
 void set_gold(HANDLE process, DWORD pid, uintptr_t gate, bool enable) {
@@ -186,6 +222,10 @@ void inspect(HANDLE process, uintptr_t base, const Profile& profile) {
     std::cout << "gold_gate=" << (gate == enabled ? "experiment" : gate == original ? "original" : "UNKNOWN")
               << " private_stats=" << read<int32_t>(process, base + profile.private_stats_value)
               << " pvp_achievements=" << read<int32_t>(process, base + profile.pvp_achievements_value) << '\n';
+    if (std::string(profile.name) == "OpenGL") {
+        auto address = pulse_flag_address(process, base, profile);
+        std::cout << "pulse_dispatch=" << (read<uintptr_t>(process, address) == base+0x7ca090 ? "local" : "original") << '\n';
+    }
     auto game = read<uintptr_t>(process, base + profile.game_pointer);
     if (!game) { std::cout << "game=not_initialized\n"; return; }
     auto manager = read<uintptr_t>(process, game + 0x49fe30);
@@ -206,6 +246,39 @@ void inspect(HANDLE process, uintptr_t base, const Profile& profile) {
         }
         std::cout << '\n';
     }
+}
+
+std::string inspect_players(HANDLE process, uintptr_t base, const Profile& profile) {
+    std::ostringstream output;
+    auto game = read<uintptr_t>(process, base + profile.game_pointer);
+    if (!game) return "game=not_initialized\n";
+    // idGameLocal::GetClientPlayer indexes this entity array, then checks its type.
+    for (unsigned slot = 0; slot < 12; ++slot) {
+        auto player = read<uintptr_t>(process, game + 0x453f8 + slot * 8);
+        if (!player) continue;
+        auto table = read<uintptr_t>(process, player);
+        // Only inspect objects with the verified primary idPlayer vtable.
+        if (std::string(profile.name) != "OpenGL" || table != base + 0x22bafc8) {
+            output << "player_slot=" << slot << " unverified_vtable_rva=0x" << std::hex << table-base << std::dec << '\n';
+            continue;
+        }
+        int count = read<int32_t>(process, player + 0xb2a0);
+        auto list = read<uintptr_t>(process, player + 0xb298);
+        output << "player_slot=" << slot
+                  << " scan_enabled=" << unsigned(read<uint8_t>(process, player + 0xb290))
+                  << " pulse_raw_ce68=" << read<int32_t>(process, player + 0xce68)
+                  << " pulse_raw_ce6c=" << unsigned(read<uint8_t>(process, player + 0xce6c))
+                  << " detection_entries=" << count;
+        if (list && count >= 0 && count <= 128) {
+            for (int i = 0; i < count; ++i) {
+                auto entry = list + uintptr_t(i) * 0x70;
+                output << " target{" << read<int32_t>(process, entry)
+                          << ",reported=" << unsigned(read<uint8_t>(process, entry+0x6d)) << '}';
+            }
+        }
+        output << '\n';
+    }
+    return output.str();
 }
 
 void self_test() {
@@ -233,8 +306,14 @@ void self_test() {
     MEMORY_BASIC_INFORMATION info{};
     if (!VirtualQuery(allocation, &info, sizeof(info)) || info.Protect != PAGE_EXECUTE_READ)
         throw std::runtime_error("Memory protection was not restored");
+    const std::array<uint8_t, 8> pointer_fixture{1,2,3,4,5,6,7,8};
+    const auto pointer_address = reinterpret_cast<uintptr_t>(allocation)+32;
+    write_bytes(GetCurrentProcess(), pointer_address, pointer_fixture);
+    if (read<std::array<uint8_t, 8>>(GetCurrentProcess(), pointer_address) != pointer_fixture)
+        throw std::runtime_error("Eight-byte policy write self-test failed");
     std::cout << "PASS: patch transitions, unknown-byte rejection, executable-memory enable/restore,\n"
-              << "unchanged surrounding bytes, and restored page protection. No game process was used.\n";
+              << "unchanged surrounding bytes, eight-byte policy writes, and restored page protection.\n"
+              << "No game process was used.\n";
 }
 }
 
@@ -243,16 +322,20 @@ int wmain(int argc, wchar_t** argv) {
         if (argc < 2 || std::wstring(argv[1]) == L"--help") {
             std::cout << "DOOM (2016) offline gameplay experiment\n"
                       << "  doom-offline-probe inspect [--pid PID]\n"
+                      << "  doom-offline-probe players [--pid PID]\n"
+                      << "  doom-offline-probe watch-players [--pid PID] [--seconds N]\n"
                       << "  doom-offline-probe watch [--pid PID] [--seconds N]\n"
                       << "  doom-offline-probe gold-enable [--pid PID]\n"
                       << "  doom-offline-probe gold-disable [--pid PID]\n"
+                      << "  doom-offline-probe pulse-local-enable [--pid PID]\n"
+                      << "  doom-offline-probe pulse-local-disable [--pid PID]\n"
                       << "  doom-offline-probe self-test\n"
-                      << "inspect/watch read memory only. gold-enable/disable modify one runtime branch.\n";
+                      << "Inspection commands read memory only; explicit enable/disable commands change runtime logic.\n";
             return 0;
         }
         std::wstring action = argv[1];
         if (action == L"self-test") { self_test(); return 0; }
-        if (action != L"inspect" && action != L"watch" && action != L"gold-enable" && action != L"gold-disable")
+        if (action != L"inspect" && action != L"players" && action != L"watch-players" && action != L"watch" && action != L"gold-enable" && action != L"gold-disable" && action != L"pulse-local-enable" && action != L"pulse-local-disable")
             throw std::runtime_error("Unknown command; use --help");
         DWORD pid = 0; unsigned seconds = 600;
         for (int i = 2; i < argc; ++i) {
@@ -272,7 +355,8 @@ int wmain(int argc, wchar_t** argv) {
         const Profile* profile = nullptr;
         for (const auto& candidate : profiles) if (hash == candidate.sha256) profile = &candidate;
         if (!profile) throw std::runtime_error("Unsupported executable SHA-256: " + hash + "; no memory read or patch attempted");
-        bool write = action == L"gold-enable" || action == L"gold-disable";
+        bool pulse_write = action == L"pulse-local-enable" || action == L"pulse-local-disable";
+        bool write = action == L"gold-enable" || action == L"gold-disable" || pulse_write;
         DWORD rights = PROCESS_QUERY_INFORMATION | PROCESS_VM_READ | SYNCHRONIZE;
         if (write) rights |= PROCESS_VM_OPERATION | PROCESS_VM_WRITE;
         Handle process(OpenProcess(rights, FALSE, pid));
@@ -280,17 +364,28 @@ int wmain(int argc, wchar_t** argv) {
         auto base = reinterpret_cast<uintptr_t>(module.modBaseAddr);
         verify_context(process.value, base + profile->gold_gate);
         std::cout << "pid=" << pid << " renderer=" << profile->name << " sha256=" << hash << '\n';
-        if (write) set_gold(process.value, pid, base + profile->gold_gate, action == L"gold-enable");
+        if (pulse_write) set_pulse(process.value, pid, base, *profile, action == L"pulse-local-enable");
+        else if (write) set_gold(process.value, pid, base + profile->gold_gate, action == L"gold-enable");
         else if (action == L"inspect") inspect(process.value, base, *profile);
+        else if (action == L"players") std::cout << inspect_players(process.value, base, *profile);
         else {
             auto start = std::chrono::steady_clock::now();
+            std::string previous;
             do {
                 if (WaitForSingleObject(process.value, 0) == WAIT_OBJECT_0) { std::cout << "Game exited.\n"; break; }
-                auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now()-start).count();
-                std::cout << "sample_seconds=" << elapsed << '\n';
-                inspect(process.value, base, *profile);
+                auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-start).count();
+                if (action == L"watch-players") {
+                    auto state = inspect_players(process.value, base, *profile);
+                    if (state != previous) {
+                        std::cout << "sample_ms=" << elapsed << '\n' << state;
+                        previous = std::move(state);
+                    }
+                } else {
+                    std::cout << "sample_ms=" << elapsed << '\n';
+                    inspect(process.value, base, *profile);
+                }
                 std::cout.flush();
-                std::this_thread::sleep_for(std::chrono::milliseconds(500));
+                std::this_thread::sleep_for(std::chrono::milliseconds(action == L"watch-players" ? 50 : 500));
             } while (std::chrono::steady_clock::now()-start < std::chrono::seconds(seconds));
         }
         return 0;

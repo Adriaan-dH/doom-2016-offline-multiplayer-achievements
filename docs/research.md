@@ -4,7 +4,7 @@
 
 The findings below come from read-only analysis of the user's local game executables and resource index. Addresses are preferred-image virtual addresses (image base `0x140000000`) or explicitly labeled RVAs. Runtime code uses the actual module base for ASLR.
 
-No achievement has been unlocked during development. No game files have been patched on disk. The runtime experiment remains unverified in a live game until a controlled practice match is completed.
+**Confirmed gameplay results:** the user received **A Memorable Performance** after earning a Gold rating in a practice match against bots, then received **Threat Assessment** after genuine Threat Pulse scans with the local-dispatch patch active. Both tests used the inspected OpenGL build. The tool did not directly award either achievement. No game files have been patched on disk. Live Vulkan behavior remains unverified.
 
 ## Inspected builds
 
@@ -38,7 +38,7 @@ The prototype changes only `75 35` to `90 90` at the listed RVA. It retains the 
 
 **Established:** a separate private-session gate exists on the native award path.
 
-**Still to test:** whether passing that gate is sufficient in a practice session, given the remaining checks. A successful controlled match is required before labeling this a working fix.
+**Confirmed in gameplay:** passing that gate was sufficient in the user's OpenGL practice match. The user reported receiving the achievement after earning the rating. The other eligibility checks remained intact. Vulkan is statically matched but still needs its own gameplay test.
 
 ## Threat Assessment
 
@@ -55,7 +55,13 @@ OpenGL trace anchors:
 | `0x140ca0dc0` | Routes the event through the metrics manager and player slot. |
 | `0x140cab660` | Updates the selected stat and invokes its metric processing. |
 
-This shows a client-to-server gameplay message and the native stat path. It does **not** establish where bot practice stops making progress. The next test should distinguish missing detections/messages from disabled processing or persistence. No arbitrary bypass has been applied to this path.
+Before the Threat Pulse patch, live read-only logging captured real bot detections with their native `reported` flag set, while the target stat remained zero. Thus the gameplay detector was running and finding bots; the loss occurred after detection reporting.
+
+The message vtable's `+0x38` policy slot points to `0x140722ed0`, the engine's constant-false method. In the message dispatcher at `0x140b35950`, that policy controls calling the native local execution helper at `0x140b34a10`. The helper reaches the message's existing `Execute` method through vtable slot `+0x10`.
+
+The working patch replaces that one vtable pointer with `0x1407ca090`, the engine's existing constant-true method. The policy pointer's RVA is `0x222e610`. Addresses written at runtime include the actual module base. The tool validates the `Execute` pointer and both constant method bodies before changing anything.
+
+This restores local processing of actual detection messages. It does not construct synthetic detections, change the 20-detection requirement, set a stat to a desired value, or call the achievement API. Subsequent live logging showed the local Threat Pulse stat moving from zero to 9 and then 23; the user reported **Threat Assessment** unlocking. Only the OpenGL implementation was tested and enabled. Online transport behavior and Vulkan require separate investigation.
 
 The read-only probe follows the global game pointer, then `+0x49fe30` to the metrics manager. The manager has twelve metric objects starting at `+0x30`, stride `0xada8`. A metric object's stat table pointer is at `+0x30`; each stat entry is `0x20` bytes. The native integer-update routine increments entry `+0x0c`, which the log labels `pending`. Other exposed entry fields remain labeled raw until their semantics are established. Sampling may miss short-lived pending values.
 
@@ -67,8 +73,11 @@ The read-only probe follows the global game pointer, then `+0x49fe30` to the met
 - Verified that the tool reports the absence of a running game without attempting a patch.
 - Attached to the running OpenGL build, verified both progression cvars were already `1`, applied the Gold gate patch, and read it back successfully. The game continued running while a practice test was started.
 - Read-only logging resolved the active metrics manager and player tables. Target stat entries were initially empty; their raw fields must not be presented as proven lifetime counters.
-- Achievement unlocking remains pending the controlled gameplay result.
+- The user completed the controlled OpenGL practice test and reported the Gold-rating achievement unlocking.
+- With the separate Threat Pulse local-policy patch active, real scans incremented the native stat and the user reported the second achievement unlocking.
+- Both runtime modifications were explicitly restored and read back as original before the user closed the game. Development loggers were stopped. The user's existing private-stat and PvP-achievement cvars were already `1` and were left unchanged.
+- Final disk verification matched both executable SHA-256 hashes above. The installed LegacyMod DLL matched the inspected upstream DLL (`6cca6cbb8d79a513e19b5cb677d7150b755487b0615b17322286c453a0e67330`). The game directory has no new development files; its existing LegacyMod was preserved. Its normal log grew as the game ran.
 
 ## Scope
 
-The desired implementation makes real practice-match gameplay eligible for the existing achievements. The current delivery is a temporary runtime patch/controller for investigating that behavior. DLL packaging comes after gameplay confirmation. Direct Steam achievement setters are outside this project's scope.
+The implementation makes real practice-match gameplay eligible for the existing achievements. The current delivery is a tested runtime patch/controller. Automatic DLL loading and packaging are future work. Direct Steam achievement setters are outside this project's scope.
