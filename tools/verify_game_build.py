@@ -1,4 +1,5 @@
 """Read-only PE/build checks for the current Gold-rating experiment. Python 3.10+."""
+
 from __future__ import annotations
 
 import argparse
@@ -14,7 +15,7 @@ class PEImage:
         if data[:2] != b"MZ" or len(data) < 0x40:
             raise ValueError("Not a DOS/PE executable")
         header = self.u32(0x3C)
-        if data[header:header + 4] != b"PE\0\0":
+        if data[header : header + 4] != b"PE\0\0":
             raise ValueError("Invalid PE signature")
         machine, count = struct.unpack_from("<HH", data, header + 4)
         optional_size = struct.unpack_from("<H", data, header + 20)[0]
@@ -44,7 +45,7 @@ class PEImage:
         for _, start, _, raw, raw_size, _ in self.sections:
             if start <= rva and rva + size <= start + raw_size:
                 offset = raw + rva - start
-                return self.data[offset:offset + size]
+                return self.data[offset : offset + size]
         raise ValueError("RVA does not have the requested file-backed bytes")
 
 
@@ -62,10 +63,15 @@ def inspect(path: Path) -> dict:
             gates.append(start + offset - raw + 6)
             offset += 1
     stats = {}
-    for name in ("STAT_EQUIPMENT_THREAT_PULSE_DETECTED", "STAT_MP_PHOENIX_GOLD_RATINGS",
-                 "STAT_WEAPON_GRENADE_LAUNCHER_KILLS", "STAT_MP_DEMON_HARVESTER_KILLS",
-                 "STAT_EQUIPMENT_SLICER_MINE_KILLS", "STAT_WEAPON_SALVO_CANNON_KILLS",
-                 "STAT_WEAPON_PISTOL_KILLS"):
+    for name in (
+        "STAT_EQUIPMENT_THREAT_PULSE_DETECTED",
+        "STAT_MP_PHOENIX_GOLD_RATINGS",
+        "STAT_WEAPON_GRENADE_LAUNCHER_KILLS",
+        "STAT_MP_DEMON_HARVESTER_KILLS",
+        "STAT_EQUIPMENT_SLICER_MINE_KILLS",
+        "STAT_WEAPON_SALVO_CANNON_KILLS",
+        "STAT_WEAPON_PISTOL_KILLS",
+    ):
         marker = name.encode() + b"\0"
         strings = []
         offset = 0
