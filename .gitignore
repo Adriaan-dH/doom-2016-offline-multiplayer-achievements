@@ -1,0 +1,19 @@
+/work/
+/build*/
+/outputs/
+/logs/
+__pycache__/
+*.pyc
+*.user
+*.suo
+/.vs/
+# Never commit proprietary game files or third-party compiled mods.
+*.dll
+*.exe
+*.i64
+*.resources
+*.patch
+*.index
+*.pindex
+*.bimage
+*.decl
